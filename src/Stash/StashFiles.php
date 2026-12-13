@@ -26,7 +26,7 @@ final class StashFiles
      * wrote it and when, its routes and tracks in the file's order, and the media kept
      * with it.
      *
-     * @return list<array{id: int, folderId: int, name: string, createdAt: string, waypoints: int, creator: ?string, exportedAt: ?string, items: list<array<string, mixed>>}>
+     * @return list<array{id: int, folderId: int, name: string, createdAt: string, waypoints: int, creator: ?string, exportedAt: ?string, items: list<array<string, mixed>>, media: list<array{id: int, name: string, mediaType: string, size: int, image: bool}>}>
      */
     public function listFor(int $userId): array
     {

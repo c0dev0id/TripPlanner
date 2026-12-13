@@ -68,7 +68,7 @@ final class Entries
      * trip or part.
      *
      * @param array{dayId?: string, stopId?: string, routeId?: string} $target
-     * @param ?array{name: string, mediaType: string, size: int, takenAt: ?string, lngLat: ?array{0: float, 1: float}, pixels: ?array{0: int, 1: int}} $file
+     * @param ?array{name: string, mediaType: string, size: int, takenAt?: ?string, lngLat?: ?array{0: float, 1: float}, pixels?: ?array{0: int, 1: int}} $file
      * @param ?array{0: float, 1: float} $spot
      */
     public function add(int $userId, int $tripId, array $target, string $text, ?array $file, DateTimeImmutable $now, ?array $spot = null, bool $byDate = false): ?Entry

@@ -140,7 +140,7 @@ final class JournalController
     /**
      * The spot the form names by `lng` and `lat`: null without them, false where they are no position.
      *
-     * @return ?array{0: float, 1: float}|false
+     * @return array{0: float, 1: float}|false|null
      */
     private static function spotOf(array $body): array|null|false
     {

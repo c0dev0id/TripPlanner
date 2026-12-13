@@ -81,14 +81,19 @@ final readonly class GpxIndex
         $inMetadata = false;
         $counts = ['route' => 0, 'track' => 0];
         // The route or track being read, its line as positions, how deep its track points stand, and how deep the point being read stands.
+        /** @var ?array{kind: string, position: int, name: string, distanceM: float, points: int, startedAt: ?string, features: array<string, true>} $open */
         $open = null;
+        /** @var list<array{0: float, 1: float}> $line */
         $line = [];
         $pointDepth = null;
         $inPoint = null;
         // The way DMD calculated for the route being read with the hash of the points it calculated for, the route's own points, and whether Garmin's way was read between them, which then is the route's line.
+        /** @var list<array{0: float, 1: float}> $calculated */
         $calculated = [];
+        /** @var ?array{of: string, profile: string} $hash */
         $hash = null;
         $points = [];
+        /** @var bool $between */
         $between = false;
         $close = function () use (&$open, &$line, &$items, &$calculated, &$hash, &$points, &$between): void {
             $features = array_values(array_filter(self::FEATURES, fn (string $feature) => isset($open['features'][$feature])));
