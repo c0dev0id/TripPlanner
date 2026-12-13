@@ -314,16 +314,18 @@ export function markSaved(sent: Trip, version: number): void {
 /** The routes whose original way the user was asked about: none is asked about twice. */
 const askedAbout = new Set<string>();
 
-/** The routes of `current` that the change to `next` changes and leaves legs along the way their file calculated that no route of `next` keeps. */
+/** The routes of `current` that `next` changes and that had a leg along the way their file calculated which no route of `next` has any more. */
 function losingOriginalWay(current: Trip, next: Trip): Route[] {
   const routes = next.days.flatMap((day) => day.routes);
-  const changed = new Map(routes.map((route) => [route.id, route] as const));
-  const kept = new Set(routes.flatMap(fileLegKeys));
+  const after = new Map(routes.map((route) => [route.id, route] as const));
+  let kept: Set<string> | undefined;
   return current.days
     .flatMap((day) => day.routes)
     .filter((route) => {
-      const after = changed.get(route.id);
-      return after !== undefined && after !== route && fileLegKeys(route).some((key) => !kept.has(key));
+      const now = after.get(route.id);
+      if (now === undefined || now === route) return false;
+      const own = new Set(fileLegKeys(now));
+      return fileLegKeys(route).some((key) => !own.has(key) && !(kept ??= new Set(routes.flatMap(fileLegKeys))).has(key));
     });
 }
 
