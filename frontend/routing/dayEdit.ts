@@ -3,6 +3,7 @@ import { withChanges, type Day, type LngLat, type Profile, type Route, type Rout
 import { PLAIN_SYMBOL } from '../symbols/symbols';
 import { roundLngLat } from './legs';
 import * as routeEdit from './routeEdit';
+import { daySequence } from './sequence';
 
 /**
  * Pure edits of a trip's days: routes, their points, and the stops, each of which is of
@@ -326,6 +327,36 @@ export function addMadeOf(trip: Trip, routeId: string, make: (route: Route) => R
   if (!day || !made) return trip;
   const stops = asStopsOf(made, stopsOf(day.routes[index]!, day.stops), newId);
   return updateDay(trip, day.id, (d) => ({ ...d, routes: d.routes.toSpliced(index + 1, 0, made), stops: [...d.stops, ...stops] }));
+}
+
+/** Whether the route splits at the point: a routed route at one of its points but the first and the last. */
+export function splitsAt(route: Route, pointId: string): route is RoutedRoute {
+  if (route.kind !== 'routed') return false;
+  const at = route.points.findIndex((p) => p.id === pointId);
+  return at > 0 && at < route.points.length - 1;
+}
+
+/**
+ * Splits a routed route at one of its inner points: the route ends there, and a new route
+ * `newRouteId` right after it starts at a copy of the point and runs on to the end. The
+ * new route takes the legs and the stops of its part, and a copy of each stop on the point.
+ */
+export function splitRoute(trip: Trip, routeId: string, pointId: string, newRouteId: string, newId: () => string): Trip {
+  const day = dayOfRoute(trip, routeId);
+  const index = day?.routes.findIndex((r) => r.id === routeId) ?? -1;
+  const route = day?.routes[index];
+  if (!day || !route || !splitsAt(route, pointId)) return trip;
+  const at = route.points.findIndex((p) => p.id === pointId);
+  const start: RoutePoint = { id: newId(), lngLat: route.points[at]!.lngLat };
+  const head = routeEdit.withPrunedLegs({ ...route, points: route.points.slice(0, at + 1) });
+  const tail = routeEdit.withPrunedLegs({ ...route, id: newRouteId, points: [start, ...route.points.slice(at + 1)] });
+  const tailPoints = new Set(tail.points.map((p) => p.id));
+  const besideTail = new Set(daySequence(day).filter((e) => e.near?.routeId === routeId && e.near.legIndex >= at).map((e) => e.id));
+  const stops = day.stops.map((stop) =>
+    stop.routeId === routeId && ((stop.pointId !== null && tailPoints.has(stop.pointId)) || besideTail.has(stop.id)) ? { ...stop, routeId: newRouteId } : stop,
+  );
+  const atStart = day.stops.filter((stop) => stop.pointId === pointId).map((stop) => ({ ...stop, id: newId(), routeId: newRouteId, pointId: start.id }));
+  return updateDay(trip, day.id, (d) => ({ ...d, routes: d.routes.toSpliced(index, 1, head, tail), stops: [...stops, ...atStart] }));
 }
 
 /** Moves the route to the end of another day, with its stops. */

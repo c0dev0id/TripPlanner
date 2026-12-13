@@ -6,7 +6,7 @@ import { answerQuestion, question } from '../ui/confirm';
 import { selectIn, selectionOf } from '../ui/selection';
 import './partSelection';
 import { routedOf } from '../routing/testing';
-import { activeRouteId, addDay, lookAt, looked, closeDetail, detailDay, openDetail, removeDay, setStopSymbols, removeStop, movePoint, convertRouteToTrack, convertTrackToRoute, endLook, markedLookId, onlyDay, pickDay, refreshLook, mergeDaysInto, pasteDays, addPlace, addRoute, addStopBeside, appendPoint, closeTrip, convertPoint, editingRoute, editingRouteId, isDayMarked, isMarkInTrip, isTripMarked, loadTrip, markFolder, markSaved, markInOpenTrip, markTrip, openTrip, redo, savedTrip, selectDay, selectedDay, takeUpRouteOf, undo, undoLabel, updateStop } from './trip';
+import { activeRouteId, addDay, lookAt, looked, closeDetail, detailDay, openDetail, removeDay, setStopSymbols, removeStop, movePoint, convertRouteToTrack, convertTrackToRoute, endLook, markedLookId, onlyDay, pickDay, refreshLook, mergeDaysInto, pasteDays, addPlace, addRoute, addStopBeside, appendPoint, closeTrip, convertPoint, editingRoute, editingRouteId, isDayMarked, isMarkInTrip, isTripMarked, loadTrip, markFolder, markSaved, markInOpenTrip, markTrip, openTrip, redo, savedTrip, selectDay, selectedDay, splitRoute, takeUpRouteOf, undo, undoLabel, updateStop } from './trip';
 
 const empty = (): Trip => ({ id: 1, kind: 'trip', name: 'T', description: '', state: 'planned', version: 1, days: [] });
 
@@ -345,9 +345,12 @@ describe('the open trip', () => {
     answerQuestion();
     await Promise.resolve();
     expect(routes()).toEqual([loop]);
-    // An edit that loses nothing of it is not asked about.
+    // An edit that loses nothing of it is not asked about, nor a split, which keeps every leg.
     appendPoint('r', [8.3, 49]);
     expect([routes()[0] === loop, question()]).toEqual([false, undefined]);
+    undo();
+    splitRoute('r', 'b');
+    expect([routes().map((r) => r.id === 'r'), question()]).toEqual([[true, false], undefined]);
     undo();
     movePoint('r', 'b', [8.1, 49.01]);
     answerQuestion('Keep as track');

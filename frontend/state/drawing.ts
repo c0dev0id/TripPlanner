@@ -5,7 +5,8 @@ import type { LngLat, Route, RoutePoint } from '../model/trip';
 import type { MenuItem } from '../ui/menu';
 import { openJournal } from './journal';
 import { isPlaceList, shownDay } from './library';
-import { addPlace, addStopBeside, appendPoint, convertPoint, editingRoute, openTrip, openTripId, removePoint, setStraight } from './trip';
+import { splitsAt } from '../routing/dayEdit';
+import { addPlace, addStopBeside, appendPoint, convertPoint, editingRoute, openTrip, openTripId, removePoint, routeById, setStraight, splitRoute } from './trip';
 
 /** Transient state of editing on the map; never kept. */
 
@@ -93,11 +94,18 @@ export function straightLegItem(routeId: string, point: RoutePoint): MenuItem {
   return { label: t(straight ? 'Route leg to here' : 'Straight leg to here'), run: () => setStraight(routeId, point.id, !straight) };
 }
 
-/** The menu of a plain point of a route, on the map and in the pane: a stop made of it, the leg to it straight or routed, the point removed. */
+/** The menu item that splits the route at the point; none where it does not split there (splitsAt). */
+export function splitItems(routeId: string, pointId: string): MenuItem[] {
+  const route = routeById(routeId);
+  return route && splitsAt(route, pointId) ? [{ label: t('Split route here'), run: () => splitRoute(routeId, pointId) }] : [];
+}
+
+/** The menu of a plain point of a route, on the map and in the pane: a stop made of it, the leg to it straight or routed, the route split there, the point removed. */
 export function pointItems(routeId: string, point: RoutePoint): MenuItem[] {
   return [
     { label: t('Convert to stop'), run: () => convertPoint(routeId, point.id) },
     straightLegItem(routeId, point),
+    ...splitItems(routeId, point.id),
     { label: t('Remove point'), run: () => removePoint(routeId, point.id) },
   ];
 }

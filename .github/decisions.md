@@ -1396,11 +1396,24 @@ entries at the end of their section.
   every edited route would fill days with tracks nobody asked for. So the edit is
   held and the user asked once for each route (`state/trip.ts`, `edit`): keep the
   original as a track beside the route, which a conversion makes anyway, change
-  without it, or leave it. The check is on the edit's result, fewer legs along a
-  file's way than before, so every way of editing is covered and an edit that loses
-  nothing (a point added at the end, a name) is not asked about. Undo and redo are
+  without it, or leave it. The check is on the edit's result, a leg along a file's
+  way that no route of the trip keeps any more, so every way of editing is covered
+  and an edit that loses nothing (a point added at the end, a name, a split that
+  hands legs to the new route) is not asked about. Undo and redo are
   not edits and are not asked about. The answer is kept for the page, not with the
   trip: asked again after a reload is the lesser evil than a column for it.
+- **A split route continues in the same day, and its stops on the point are copied.**
+  Splitting is how a long route becomes two days' worth, but which day the second part
+  belongs to, a new one or the next, is the user's to say, and Move… already says it;
+  so the new route stands right after the old one in its day (`splitRoute` in
+  `routing/dayEdit.ts`). It keeps the name, profile, motorway setting and colour, as
+  it is the same ride, and its legs, keyed by their ends, come along unrouted again.
+  Stops keep their ids where they go, so journal entries follow them: those on later
+  points and those beside the later legs go to the new route. A stop on the split
+  point, typically the night's hotel, ends one part and starts the other, and as every
+  stop is of one route, the new route gets a copy of it, as an import gives every
+  route of a file its copy of a waypoint. The original stays with the first part.
+  Tracks do not split: they have no points to split at.
 - **DMD's calculated way is a route's way where Garmin gave none.** DMD's planner
   writes into a route the way it calculated for it as a whole
   (`dmd:PreRendered`, `dmd:CalculatedRoute`; documented at

@@ -3,7 +3,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl';
 import { createEffect, createMemo, onCleanup } from 'solid-js';
 import type { Stop } from '../model/trip';
 import { pointOfDay } from '../routing/dayEdit';
-import { dragsMarkers, setEditTarget, straightLegItem, tapAction } from '../state/drawing';
+import { dragsMarkers, setEditTarget, splitItems, straightLegItem, tapAction } from '../state/drawing';
 import type { MenuItem } from '../ui/menu';
 import { PlaceKindMark } from './PlaceKinds';
 import { isPlaceList, shownDay } from '../state/library';
@@ -50,6 +50,7 @@ function StopMarker(props: { map: MapLibreMap; stop: Stop }) {
     if (pointId !== null) {
       const at = pointOfDay(day, pointId);
       if (at && at.route.points[0] !== at.point) items.push(straightLegItem(at.route.id, at.point));
+      if (at) items.push(...splitItems(at.route.id, pointId));
       items.push({ label: t('Disconnect from the route'), run: () => disconnectStop(id) });
     } else if (canConnect(id)) {
       items.push({ label: t('Connect to the route'), run: () => connectStop(id) });

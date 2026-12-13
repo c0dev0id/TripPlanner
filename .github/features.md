@@ -210,6 +210,11 @@
   motorcycle, bicycle or pedestrian
   costing, with a motorway dial per road route (avoid, allow, prefer), undo and redo, and
   a reroute of the route. Legs not routed yet are dashed, failed ones red with a retry.
+  A route splits at any point but its ends, from the menu of the point or of the stop
+  on it, in the pane and on the map: the route ends there and a new route right after
+  it, of the same name and settings, starts there with the rest of the points, the legs
+  as routed and the stops of that part, and a copy of the stops on the point. Move…
+  then takes it to another day.
 - Every stop is of one route or track of its day: on a route point (a waypoint and a
   route point at once, dragged together) or beside its route or track. The stop tool
   makes a stop of a route point, inserts one on the line, or places one beside the route
@@ -266,7 +271,7 @@
   beside its route takes the place where the route passes closest, and says how far
   beside it it stands. A click pans the map to the entry. A route point's row has the
   menu its marker has on the map: Convert to stop, the leg to it straight or routed,
-  Remove point. Nothing stands
+  Split route here, Remove point. Nothing stands
   over the tabs: the account, with the way to sign out, is under the settings. The
   strip of a trip's folded pane keeps the
   days in reach: a numbered button each, in the colour its routes have

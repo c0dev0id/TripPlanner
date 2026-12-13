@@ -5,10 +5,10 @@ import { readDayParts, ROUTE_FILE_TYPES } from '../gpx/import';
 import { BOUND_COLOR, FREE_COLOR, ROUTE_PALETTE } from '../model/routeLook';
 import type { Day, Route } from '../model/trip';
 import { defaultProfile, takesStops } from '../routing/dayEdit';
-import { fileLegCount, pointCount, routedLegs, routeDistance, routesDistance } from '../routing/legs';
+import { fileLegKeys, pointCount, routedLegs, routeDistance, routesDistance } from '../routing/legs';
 import type { SequenceEntry } from '../routing/sequence';
 import type { DayTimeline, EntryTime } from '../routing/timeline';
-import { currentTool, panTo, pointItems, setTrackAction } from '../state/drawing';
+import { currentTool, panTo, pointItems, setTrackAction, splitItems } from '../state/drawing';
 import { isDetailed, toggleDetail } from '../state/panel';
 import { menuNote, type MenuItem } from '../ui/menu';
 import { pickFiles } from '../ui/pickFile';
@@ -243,7 +243,7 @@ function RouteItem(props: { route: Route; index: number; day: Day; sequence: Seq
       ],
     });
   /** How many of the route's legs still run along the way its file calculated, of how many. */
-  const fileLegs = createMemo(() => ({ kept: fileLegCount(props.route), of: props.route.kind === 'routed' ? routedLegs(props.route).length : 0 }));
+  const fileLegs = createMemo(() => ({ kept: fileLegKeys(props.route).length, of: props.route.kind === 'routed' ? routedLegs(props.route).length : 0 }));
   const [unfolded, setUnfolded] = createSignal(false);
   /** The route's points that are no stops are listed on request, and while the point tool works on them. */
   const plainPoints = createMemo(() => entries().filter((e) => !e.stop).length);
@@ -348,7 +348,7 @@ function SequenceItem(props: { entry: SequenceEntry; routeId: string; time: Entr
   const stop = () => props.entry.stop;
   /** The row's menu: the stop's, else the route point's; the end of a track has none. */
   const hasMenu = () => stop() !== undefined || props.entry.point !== undefined;
-  const menu = (): MenuItem[] => (stop() ? partMenu('stop', stop()!.id) : pointItems(props.routeId, props.entry.point!));
+  const menu = (): MenuItem[] => (stop() ? partMenu('stop', stop()!.id, { more: props.entry.point ? splitItems(props.routeId, props.entry.point.id) : [] }) : pointItems(props.routeId, props.entry.point!));
   const select = createMemo(() => stop() && stopSelect(stop()!.id));
   return (
     <>

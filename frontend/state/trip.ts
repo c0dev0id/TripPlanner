@@ -3,7 +3,7 @@ import { batch, createMemo, createRoot, createSelector, createSignal } from 'sol
 import { losesParts } from '../model/journalDocument';
 import { newId, withChanges, type Day, type LngLat, type Route, type RoutedLeg, type RoutedRoute, type Stop, type Trip } from '../model/trip';
 import * as dayEdit from '../routing/dayEdit';
-import { fileLegCount, roundLngLat } from '../routing/legs';
+import { fileLegKeys, roundLngLat } from '../routing/legs';
 import * as routeEdit from '../routing/routeEdit';
 import { daySequence, type SequenceEntry } from '../routing/sequence';
 import { dayTimeline, type DayTimeline } from '../routing/timeline';
@@ -314,14 +314,16 @@ export function markSaved(sent: Trip, version: number): void {
 /** The routes whose original way the user was asked about: none is asked about twice. */
 const askedAbout = new Set<string>();
 
-/** The routes of `current` that the change to `next` leaves with fewer legs along the way their file calculated. */
+/** The routes of `current` that the change to `next` changes and leaves legs along the way their file calculated that no route of `next` keeps. */
 function losingOriginalWay(current: Trip, next: Trip): Route[] {
-  const changed = new Map(next.days.flatMap((day) => day.routes.map((route) => [route.id, route] as const)));
+  const routes = next.days.flatMap((day) => day.routes);
+  const changed = new Map(routes.map((route) => [route.id, route] as const));
+  const kept = new Set(routes.flatMap(fileLegKeys));
   return current.days
     .flatMap((day) => day.routes)
     .filter((route) => {
       const after = changed.get(route.id);
-      return after !== undefined && after !== route && fileLegCount(after) < fileLegCount(route);
+      return after !== undefined && after !== route && fileLegKeys(route).some((key) => !kept.has(key));
     });
 }
 
@@ -390,6 +392,12 @@ export function addParts(dayId: string, parts: { routes: Route[]; stops: Stop[] 
 export function makeRouteOfStops(stopIds: readonly string[]): void {
   const id = newId();
   edit((trip) => dayEdit.routeFromStops(trip, stopIds, id, newId), t('Create route from waypoints'));
+}
+
+/** Ends the route at the point and continues it as a new route right after it. */
+export function splitRoute(routeId: string, pointId: string): void {
+  const id = newId();
+  edit((trip) => dayEdit.splitRoute(trip, routeId, pointId, id, newId), t('Split route'));
 }
 
 export function removeRoute(routeId: string): void {

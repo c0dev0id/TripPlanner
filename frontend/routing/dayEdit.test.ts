@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { withChanges, type Day, type RoutedLeg, type Trip } from '../model/trip';
-import { addDay, addParts, addStop, addRoute, alignStops, connectStop, convertPoint, copiedRoute, disconnectStop, duplicateDay, duplicateRoute, insertStop, duplicateParts, moveDay, moveDaysAfter, moveRoute, moveRouteToDay, moveStop, moveStopIntoRoute, moveStopToDay, numberedStops, pasteDays, pasteIntoTrip, pasteRoute, pasteStops, pasteStopsIntoRoute, removeParts, removeRoute, removeStop, routedOnly, routeFromStops, updateDay, updateRoute, updateStop, withNewPartIds } from './dayEdit';
+import { addDay, addParts, addStop, addRoute, alignStops, connectStop, convertPoint, copiedRoute, disconnectStop, duplicateDay, duplicateRoute, insertStop, duplicateParts, moveDay, moveDaysAfter, moveRoute, moveRouteToDay, moveStop, moveStopIntoRoute, moveStopToDay, numberedStops, pasteDays, pasteIntoTrip, pasteRoute, pasteStops, pasteStopsIntoRoute, removeParts, removeRoute, removeStop, routedOnly, routeFromStops, splitRoute, updateDay, updateRoute, updateStop, withNewPartIds } from './dayEdit';
 import { changeSettings } from './routeEdit';
 import { pointCount, routedLegs } from './legs';
 import { encodePolyline } from './polyline';
@@ -403,5 +403,45 @@ describe('a route kept as waypoints', () => {
   it('leaves the trip as it is for fewer than two free stops', () => {
     const trip = fixture();
     expect(routeFromStops(trip, ['s1', 's2'], 'r2', ids('n'))).toBe(trip);
+  });
+});
+
+describe('splitRoute', () => {
+  /** A route along the equator through a to e, routed as straight lines, the leg to e straight; stops on c and d, and beside the first and the last leg. */
+  function line(): Trip {
+    let trip = addRoute(empty(), 'd', 'r');
+    for (const [id, lng] of [['a', 0], ['b', 1], ['c', 2], ['d', 3], ['e', 4]] as const) {
+      trip = updateRoute(trip, 'r', routedOnly((r) => routeEdit.appendPoint(r, { id, lngLat: [lng, 0], ...(id === 'e' ? { straight: true } : {}) })));
+    }
+    const route = routedOf(day(trip).routes[0]!);
+    const legs = Object.fromEntries(routedLegs(route).map((l) => [l.key, { geometry: encodePolyline([l.from, l.to]), distanceM: 1000, durationS: null }]));
+    trip = { ...trip, days: [{ ...day(trip), routes: [{ ...route, name: 'Long', legs }] }] };
+    trip = convertPoint(convertPoint(trip, 'd', 'c', 'hotel'), 'd', 'd', 'end');
+    return addStop(addStop(trip, 'd', 'r', [0.5, 0.1], 'early'), 'd', 'r', [1.5, 0.1], 'late');
+  }
+
+  it('ends the route at the point and starts a new one there that runs on to the end with its legs', () => {
+    const split = day(splitRoute(line(), 'r', 'c', 'r2', ids('n')));
+    const [head, tail] = split.routes.map(routedOf);
+    expect([head!.id, head!.name, head!.points.map((p) => p.id), Object.keys(head!.legs).length]).toEqual(['r', 'Long', ['a', 'b', 'c'], 2]);
+    expect([tail!.id, tail!.name, tail!.points.map((p) => p.id), tail!.points[0]!.lngLat, Object.keys(tail!.legs).length]).toEqual(['r2', 'Long', ['n1', 'd', 'e'], [2, 0], 1]);
+    expect(tail!.points.map((p) => p.straight ?? false)).toEqual([false, false, true]);
+  });
+
+  it('gives the new route the stops of its part and a copy of those on the point', () => {
+    const split = day(splitRoute(line(), 'r', 'c', 'r2', ids('n')));
+    const of = Object.fromEntries(split.stops.map((s) => [s.id, [s.routeId, s.pointId]]));
+    expect(of).toEqual({ hotel: ['r', 'c'], end: ['r2', 'd'], early: ['r', null], late: ['r', null], n2: ['r2', 'n1'] });
+    expect(split.stops.find((s) => s.id === 'n2')!.name).toBe(split.stops.find((s) => s.id === 'hotel')!.name);
+  });
+
+  it('takes a stop beside a leg of the new part along', () => {
+    const split = day(splitRoute(line(), 'r', 'b', 'r2', ids('n')));
+    expect(split.stops.filter((s) => s.routeId === 'r2').map((s) => s.id).sort()).toEqual(['end', 'hotel', 'late']);
+  });
+
+  it('leaves the trip as it is at either end of the route and for a point of no route', () => {
+    const trip = line();
+    for (const point of ['a', 'e', 'x']) expect(splitRoute(trip, 'r', point, 'r2', ids('n'))).toBe(trip);
   });
 });

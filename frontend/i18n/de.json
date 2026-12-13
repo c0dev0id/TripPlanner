@@ -792,5 +792,7 @@
   "{file}: no route or track to add the waypoints to.": "{file}: keine Route und kein Track für die Wegpunkte.",
   "Remove {route} with its {n} points and {stops}?": "{route} mit seinen {n} Punkten und {stops} entfernen?",
   "Show {n} route point|Show {n} route points": "{n} Routenpunkt anzeigen|{n} Routenpunkte anzeigen",
-  "Hide {n} route point|Hide {n} route points": "{n} Routenpunkt ausblenden|{n} Routenpunkte ausblenden"
+  "Hide {n} route point|Hide {n} route points": "{n} Routenpunkt ausblenden|{n} Routenpunkte ausblenden",
+  "Split route": "Route teilen",
+  "Split route here": "Route hier teilen"
 }
