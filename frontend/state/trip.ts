@@ -398,8 +398,7 @@ export function makeRouteOfStops(stopIds: readonly string[]): void {
 
 /** Ends the route at the point and continues it as a new route right after it. */
 export function splitRoute(routeId: string, pointId: string): void {
-  const id = newId();
-  edit((trip) => dayEdit.splitRoute(trip, routeId, pointId, id, newId), t('Split route'));
+  edit((trip) => dayEdit.splitRoute(trip, routeId, pointId, newId), t('Split route'));
 }
 
 export function removeRoute(routeId: string): void {

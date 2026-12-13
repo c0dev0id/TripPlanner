@@ -348,7 +348,11 @@ function SequenceItem(props: { entry: SequenceEntry; routeId: string; time: Entr
   const stop = () => props.entry.stop;
   /** The row's menu: the stop's, else the route point's; the end of a track has none. */
   const hasMenu = () => stop() !== undefined || props.entry.point !== undefined;
-  const menu = (): MenuItem[] => (stop() ? partMenu('stop', stop()!.id, { more: props.entry.point ? splitItems(props.routeId, props.entry.point.id) : [] }) : pointItems(props.routeId, props.entry.point!));
+  const menu = (): MenuItem[] => {
+    const { stop, point } = props.entry;
+    if (!stop) return pointItems(props.routeId, point!);
+    return partMenu('stop', stop.id, { more: point ? splitItems(props.routeId, point.id) : [] });
+  };
   const select = createMemo(() => stop() && stopSelect(stop()!.id));
   return (
     <>

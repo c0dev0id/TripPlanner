@@ -414,34 +414,34 @@ describe('splitRoute', () => {
       trip = updateRoute(trip, 'r', routedOnly((r) => routeEdit.appendPoint(r, { id, lngLat: [lng, 0], ...(id === 'e' ? { straight: true } : {}) })));
     }
     const route = routedOf(day(trip).routes[0]!);
-    const legs = Object.fromEntries(routedLegs(route).map((l) => [l.key, { geometry: encodePolyline([l.from, l.to]), distanceM: 1000, durationS: null }]));
+    const legs = Object.fromEntries(routedLegs(route).map((l) => [l.key, routed(encodePolyline([l.from, l.to]))]));
     trip = { ...trip, days: [{ ...day(trip), routes: [{ ...route, name: 'Long', legs }] }] };
     trip = convertPoint(convertPoint(trip, 'd', 'c', 'hotel'), 'd', 'd', 'end');
     return addStop(addStop(trip, 'd', 'r', [0.5, 0.1], 'early'), 'd', 'r', [1.5, 0.1], 'late');
   }
 
   it('ends the route at the point and starts a new one there that runs on to the end with its legs', () => {
-    const split = day(splitRoute(line(), 'r', 'c', 'r2', ids('n')));
+    const split = day(splitRoute(line(), 'r', 'c', ids('n')));
     const [head, tail] = split.routes.map(routedOf);
     expect([head!.id, head!.name, head!.points.map((p) => p.id), Object.keys(head!.legs).length]).toEqual(['r', 'Long', ['a', 'b', 'c'], 2]);
-    expect([tail!.id, tail!.name, tail!.points.map((p) => p.id), tail!.points[0]!.lngLat, Object.keys(tail!.legs).length]).toEqual(['r2', 'Long', ['n1', 'd', 'e'], [2, 0], 1]);
+    expect([tail!.id, tail!.name, tail!.points.map((p) => p.id), tail!.points[0]!.lngLat, Object.keys(tail!.legs).length]).toEqual(['n2', 'Long', ['n1', 'd', 'e'], [2, 0], 1]);
     expect(tail!.points.map((p) => p.straight ?? false)).toEqual([false, false, true]);
   });
 
   it('gives the new route the stops of its part and a copy of those on the point', () => {
-    const split = day(splitRoute(line(), 'r', 'c', 'r2', ids('n')));
+    const split = day(splitRoute(line(), 'r', 'c', ids('n')));
     const of = Object.fromEntries(split.stops.map((s) => [s.id, [s.routeId, s.pointId]]));
-    expect(of).toEqual({ hotel: ['r', 'c'], end: ['r2', 'd'], early: ['r', null], late: ['r', null], n2: ['r2', 'n1'] });
-    expect(split.stops.find((s) => s.id === 'n2')!.name).toBe(split.stops.find((s) => s.id === 'hotel')!.name);
+    expect(of).toEqual({ hotel: ['r', 'c'], end: ['n2', 'd'], early: ['r', null], late: ['r', null], n3: ['n2', 'n1'] });
+    expect(split.stops.find((s) => s.id === 'n3')!.name).toBe(split.stops.find((s) => s.id === 'hotel')!.name);
   });
 
   it('takes a stop beside a leg of the new part along', () => {
-    const split = day(splitRoute(line(), 'r', 'b', 'r2', ids('n')));
-    expect(split.stops.filter((s) => s.routeId === 'r2').map((s) => s.id).sort()).toEqual(['end', 'hotel', 'late']);
+    const split = day(splitRoute(line(), 'r', 'b', ids('n')));
+    expect(split.stops.filter((s) => s.routeId === 'n2').map((s) => s.id).sort()).toEqual(['end', 'hotel', 'late']);
   });
 
   it('leaves the trip as it is at either end of the route and for a point of no route', () => {
     const trip = line();
-    for (const point of ['a', 'e', 'x']) expect(splitRoute(trip, 'r', point, 'r2', ids('n'))).toBe(trip);
+    for (const point of ['a', 'e', 'x']) expect(splitRoute(trip, 'r', point, ids('n'))).toBe(trip);
   });
 });
