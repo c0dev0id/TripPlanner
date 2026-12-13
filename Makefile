@@ -2,6 +2,7 @@
 
 COMPOSER ?= composer
 NPM ?= npm
+PHPSTAN ?= phpstan
 PHP ?= php-8.5
 EMAIL ?= sh@codevoid.de
 PASS != pass Internet/planner.codevoid.de | head -1
@@ -82,6 +83,7 @@ update-places:
 check:
 	$(COMPOSER) validate
 	$(COMPOSER) lint
+	$(PHPSTAN) analyse --no-progress
 	$(COMPOSER) test
 	$(NPM) run typecheck
 	$(NPM) test

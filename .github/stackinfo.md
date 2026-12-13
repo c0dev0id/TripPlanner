@@ -84,8 +84,13 @@
 
 ## Build and deployment
 
-- `make check` runs `composer validate`, PHP syntax checks, PHPUnit, and the frontend's
-  type check, tests and build; GitHub Actions runs it on every push.
+- `make check` runs `composer validate`, PHP syntax checks, PHPStan, PHPUnit, and the
+  frontend's type check, tests and build; GitHub Actions runs it on every push.
+- PHPStan 2.4 at level 5 (`phpstan.neon`) over `src`, `public`, `tests` and
+  `bin/planner`. It is the release phar on the `PATH`, not a Composer package: GitHub
+  Actions installs it with setup-php (`tools`), a development machine puts
+  `phpstan.phar` of the same version on its `PATH` as `phpstan`. The server does not
+  need it.
 - The server deploys with `git pull` and `make build`: Composer dependencies without
   development packages, `npm ci` where `package-lock.json` changed since the last one, and
   the Vite build into `public/build`.

@@ -11,7 +11,8 @@ is the planner itself.
 | Command | Does |
 |---|---|
 | `make install` | Composer and npm dependencies for development. |
-| `make check` | Everything CI runs: `composer validate`, PHP syntax check, PHPUnit, `tsc --noEmit`, Vitest, Vite build. |
+| `make check` | Everything CI runs: `composer validate`, PHP syntax check, PHPStan, PHPUnit, `tsc --noEmit`, Vitest, Vite build. |
+| `phpstan analyse` | PHPStan alone, at the level and over the paths of `phpstan.neon`. |
 | `composer test` | PHPUnit alone. |
 | `vendor/bin/phpunit tests/Trip/TripMergeTest.php` | One PHP test file; `--filter <name>` for one test. |
 | `npm test` | Vitest alone (`vitest run`). |
@@ -25,7 +26,8 @@ The Makefile targets `init`, `vacuum`, `recreate`, `invite`, `user`, `password`,
 development call `php bin/planner` directly. The Makefile must stay portable between
 OpenBSD make and GNU make: no conditionals, no shell functions.
 
-There is no linter beyond `php -l` and `tsc`. PHPUnit fails on warnings and deprecations.
+PHP is checked by `php -l` and PHPStan (level 5, no baseline; a phar on the `PATH`, not a
+Composer package), TypeScript by `tsc`. PHPUnit fails on warnings and deprecations.
 
 `config/default.php` holds development defaults (data in `var/`, mail written to a log);
 `config/local.php` (not in git) overrides them.

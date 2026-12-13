@@ -2526,6 +2526,21 @@ entries at the end of their section.
 
 ## Testing
 
+- **PHPStan is a phar on the PATH, not a Composer package.** `phpstan/phpstan` on
+  Packagist has no git source, only a zip from the GitHub API. Where that API is not
+  reachable for other repositories, as in the cloud sessions the project is developed
+  in, one package that cannot be fetched fails the whole `composer install`, and
+  PHPUnit goes with it. The release phar downloads everywhere, so `make check` calls
+  `phpstan` from the `PATH` (`PHPSTAN` in the Makefile) and the version is named
+  where it is installed: in the workflow and in a machine's setup.
+- **PHPStan runs at level 5 without a baseline.** Level 5 checks argument types and
+  conditions that are always true or false, and the code met it after four
+  corrections; from level 6 on every array wants its value type, some 250 findings
+  that would be a baseline to work off, not a check. The Plates templates are not
+  analysed: their variables and `$this` come from the engine, which PHPStan cannot
+  see. A variable a closure takes by reference has the type it had where the closure
+  was made, so those of `GpxIndex::of` are declared with `@var`.
+
 - **The HTTP layer is checked by a scripted browser run, not in CI.** PHPUnit covers the
   repositories, the validator and the export; Vitest the pure modules and the open trip's state. The
   pages and the editor are exercised with Playwright against `php -S` by hand: sign-up,
