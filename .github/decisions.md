@@ -1407,7 +1407,8 @@ entries at the end of their section.
   belongs to, a new one or the next, is the user's to say, and Move… already says it;
   so the new route stands right after the old one in its day (`splitRoute` in
   `routing/dayEdit.ts`). It keeps the name, profile, motorway setting and colour, as
-  it is the same ride, and its legs, keyed by their ends, come along unrouted again.
+  it is the same ride, and its legs, keyed by their ends, come along as they were
+  routed, a way from a file included.
   Stops keep their ids where they go, so journal entries follow them: those on later
   points and those beside the later legs go to the new route. A stop on the split
   point, typically the night's hotel, ends one part and starts the other, and as every
