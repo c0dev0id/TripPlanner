@@ -162,10 +162,12 @@ export async function takeOffDay(id: number, dayId: string): Promise<void> {
 /**
  * Keeps a GPX file of one track as a ride on the day, named after its track or, without
  * a name there, `fallback`; a file kept already is put on the day as the ride it is.
- * Throws for any other file.
+ * The trip is saved first, so that the server knows a day just added. Throws for any
+ * other file.
  */
 export async function addRecording(dayId: string, gpx: string, fallback: string): Promise<Recording> {
   const track = readRecording(gpx);
+  await flushSave();
   const { ride } = await keepRide(asName(track.name ?? fallback) || t('Recording'), gpx, dayId);
   // Kept before it is listed, so that it is not read again from the file just sent.
   keep(ride.id, track);

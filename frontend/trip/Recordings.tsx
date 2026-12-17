@@ -1,6 +1,6 @@
 import { createSignal, For, Show } from 'solid-js';
 import { t } from '../i18n/t';
-import type { FoundRidingDay, Recording } from '../api';
+import { errorMessage, type FoundRidingDay, type Recording } from '../api';
 import { GPX_FILE_TYPES } from '../gpx/import';
 import type { Day } from '../model/trip';
 import { totalDistance } from '../recording/rides';
@@ -43,19 +43,32 @@ import { Pad } from '../ui/Pad';
 import { foundBecause } from './labels';
 import { Pin, pinItems } from '../ui/Pin';
 import { moveToDayItem } from './partMenu';
-import { pickFile } from '../ui/pickFile';
+import { pickFiles } from '../ui/pickFile';
 
-/** Keeps a GPX file of one track the user picks as a ride on the day, and shows it whole on the map. */
-export function addRecordingPicked(dayId: string): void {
-  void pickFile(GPX_FILE_TYPES).then((file) => {
-    if (!file) return;
-    void recordingAction(dayId, async () => {
-      const recording = await addRecording(dayId, await file.text(), file.name.replace(/\.gpx$/i, ''));
-      const track = loadedTrack(recording);
-      if (track) showWhole(track.points);
-      return t('{file} added as “{name}”.', { file: file.name, name: recording.name });
-    });
+/** Keeps GPX files of one track each as rides on the day, shows what was added whole on the map and says under the day's recordings how each went. */
+export function addRecordingFiles(dayId: string, files: readonly File[]): Promise<void> {
+  if (files.length === 0) return Promise.resolve();
+  return recordingAction(dayId, async () => {
+    const added: string[] = [];
+    const failed: string[] = [];
+    for (const file of files) {
+      try {
+        const recording = await addRecording(dayId, await file.text(), file.name.replace(/\.gpx$/i, ''));
+        const track = loadedTrack(recording);
+        if (track) showWhole(track.points);
+        added.push(t('{file} added as “{name}”.', { file: file.name, name: recording.name }));
+      } catch (fault) {
+        failed.push(`${file.name}: ${errorMessage(fault)}`);
+      }
+    }
+    if (failed.length > 0) throw new Error([...added, ...failed].join(' '));
+    return added.join(' ');
   });
+}
+
+/** Asks for GPX files of one track each and keeps them as rides on the day, whatever they hold of times. */
+export function addRecordingPicked(dayId: string): void {
+  void pickFiles({ accept: GPX_FILE_TYPES }).then((files) => addRecordingFiles(dayId, files));
 }
 
 /** The rides on the opened day, a row each with its pin and its colour on the map: adding one, and on a trip's day looking up those that may be its. */
