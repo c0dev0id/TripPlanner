@@ -153,6 +153,9 @@ export const ROUTE_FILE_TYPES = '.gpx,.kml,.kmz,application/gpx+xml,application/
 /** What a file picker is told to offer for recordings, which are GPX files kept as they are. */
 export const GPX_FILE_TYPES = '.gpx,application/gpx+xml';
 
+/** Whether a file of routes is a ride as a recorder writes it, which the recordings keep, and no plan: a GPX file of one track alone that says when it was recorded. */
+export const isRecordedRide = (fileName: string, gpx: GpxContent): boolean => /\.gpx$/i.test(fileName) && gpx.routes.length === 0 && gpx.tracks.length === 1 && Boolean(gpx.tracks[0]!.time);
+
 /**
  * A file of routes read as what a GPX file holds. A KMZ is known by its name. Any other
  * is read as what its name says it is and, where it is not that, as the other of GPX and

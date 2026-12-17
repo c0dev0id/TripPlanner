@@ -794,5 +794,6 @@
   "Show {n} route point|Show {n} route points": "{n} Routenpunkt anzeigen|{n} Routenpunkte anzeigen",
   "Hide {n} route point|Hide {n} route points": "{n} Routenpunkt ausblenden|{n} Routenpunkte ausblenden",
   "Split route": "Route teilen",
-  "Split route here": "Route hier teilen"
+  "Split route here": "Route hier teilen",
+  "Upload files…": "Dateien hochladen…"
 }

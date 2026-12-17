@@ -2419,6 +2419,20 @@ entries at the end of their section.
   wrote a file of positions alone. Both made recordings that had nothing to compare.
   Files are now kept as they are, and a track no longer becomes a recording. The other
   way stays: a recording pasted among the routes is a copy to plan from.
+- **One upload sorts a day's files by what they are.** A day's planning, recordings and
+  media each had their own entry, and a day made from files that exist was three
+  pickers for one folder. What a file is can be read from it, so *Upload files…*
+  decides (`uploadPicked` in `trip/upload.ts`, the rule `isRecordedRide` in
+  `gpx/import.ts`). A recorded ride is a file named `.gpx` of exactly one track, no
+  route, whose first point has a time: that is what a recording must be to be kept at
+  all, plus the time, which a planned track lacks. A file of a route and a timed track
+  goes to the planning whole rather than being taken apart, since a recording is a file
+  kept as it is and half a file is not one. The name is asked because KML's `gx:Track`
+  carries times too and a recording is GPX. A planned track that an export gave made-up
+  times would be taken for a ride; the button at the head of each section stays for
+  that, and takes its files for its section whatever they are. A ride is sent after the
+  trip is saved (`addRecording`), as media are, since the server refuses a day it does
+  not know and the day may be seconds old.
 - **What a recording's file tells is kept beside it.** Its line thinned to 10 m, its
   length, its first point's time and the file's digest are read once, on the server,
   when the file is added, with a reader that streams the file (XMLReader): a

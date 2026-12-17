@@ -98,8 +98,8 @@
   what is added to what the pane lists: in the library the menu of the tree's top,
   as the line under the tabs has it (New, Add, Paste, Export); in a trip's pane Add
   day, Paste, which puts the days on the clipboard after the trip's last, and
-  Journal and sharing…; in the pane of a day's contents Add route, Import GPX or KML…, Add
-  recording…, Add files… for its media, and Paste into the day. A trip of one day
+  Journal and sharing…; in the pane of a day's contents Add route, Upload files…
+  and Paste into the day. A trip of one day
   has both in its one pane. The rides, the settings and the pane of a category
   have none, and a text field, a link and selected text keep the browser's menu.
 - Folders and trips answer to one menu: New, Add, Rename, Duplicate, Cut, Copy, Paste,
@@ -568,9 +568,17 @@
   back as a new one with its days, routes, stops, journal and recordings, an entry at
   the time it was written. GPX files beside exported trips are imported as before.
 
+- Uploading to a day: *Upload files…*, in the menu of a day and of the pane of its
+  contents, takes any number of files and puts each where it belongs. A GPX file of
+  one track whose points carry times, and of no route, is a recorded ride and goes to
+  the day's recordings; any other GPX, KML or KMZ file goes to its planning, with its
+  routes, tracks and waypoints; every other file goes to its additional media. Each
+  section says under itself what it got and which file it could not take. The button
+  at the head of a section takes files for that section alone, whatever they are: a
+  recorded ride into the planning as a track, a GPX file among the media as a file.
 - Recordings on a day: a ride is kept once, as the GPX file its tracker wrote, and is
-  on any number of days of any trips or collections. *Add recording…* in the day's
-  menu or under the opened day takes a GPX file of one track, such as Ridelink's or
+  on any number of days of any trips or collections. *Add recording…* under the
+  opened day takes GPX files of one track each, such as Ridelink's or
   Scenic's (waypoints in it are left aside); the file is kept as it is, with every
   value it measured per point, and one kept already is put on the day as the ride it
   is. A day's recordings are listed under it by when they began, each in its own

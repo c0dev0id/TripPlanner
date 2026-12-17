@@ -5,7 +5,7 @@ import { parseGpx, type GpxContent } from './gpx';
 import { pointCount } from '../routing/legs';
 import { decodePolyline } from '../routing/polyline';
 import { routedOf } from '../routing/testing';
-import { gpxToDayParts, ownWebsites, readDayParts, readRouteFile, waypointStops } from './import';
+import { gpxToDayParts, isRecordedRide, ownWebsites, readDayParts, readRouteFile, waypointStops } from './import';
 
 const GPX_11 = `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">
@@ -269,5 +269,32 @@ describe('a file of routes', () => {
     const parts = await readDayParts(new File([stored('doc.kml', kml)], 'Vosges.kmz'), 'motorcycle');
     expect(parts.routes.map((route) => [route.kind, route.name])).toEqual([['track', 'Vosges']]);
     await expect(readRouteFile(new File([stored('readme.txt', 'none')], 'empty.kmz'))).rejects.toThrow('contains no KML');
+  });
+});
+
+describe('isRecordedRide', () => {
+  const timed = '<trk><trkseg><trkpt lat="47" lon="12"><time>2027-06-12T08:00:00Z</time></trkpt><trkpt lat="47.1" lon="12.1"><time>2027-06-12T08:05:00Z</time></trkpt></trkseg></trk>';
+  const untimed = '<trk><trkseg><trkpt lat="47" lon="12"/><trkpt lat="47.1" lon="12.1"/></trkseg></trk>';
+  const route = '<rte><rtept lat="48" lon="11"/><rtept lat="48.1" lon="11.1"/></rte>';
+  const waypoint = '<wpt lat="47" lon="12"><name>Start</name></wpt>';
+  const is = async (name: string, ...parts: string[]) => isRecordedRide(name, await parseGpx(`<gpx version="1.1">${parts.join('')}</gpx>`));
+
+  it('takes a GPX file of one track that says when it was recorded, with the waypoints a recorder adds', async () => {
+    expect(await is('ride.gpx', timed)).toBe(true);
+    expect(await is('Ride.GPX', waypoint, timed)).toBe(true);
+  });
+
+  it('takes no track without times, which a planner writes', async () => {
+    expect(await is('plan.gpx', untimed)).toBe(false);
+  });
+
+  it('takes no file with a route or with several tracks, which the recordings do not keep', async () => {
+    expect(await is('day.gpx', route, timed)).toBe(false);
+    expect(await is('rides.gpx', timed, timed)).toBe(false);
+    expect(await is('places.gpx', waypoint)).toBe(false);
+  });
+
+  it('takes no file that is not named a GPX file', async () => {
+    expect(await is('ride.kml', timed)).toBe(false);
   });
 });

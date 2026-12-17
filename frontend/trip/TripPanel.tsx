@@ -1,17 +1,13 @@
 import { plural, t } from '../i18n/t';
 import { createEffect, createMemo, createSignal, on, Show } from 'solid-js';
-import { errorMessage } from '../api';
-import { readDayParts, ROUTE_FILE_TYPES } from '../gpx/import';
 import { BOUND_COLOR, FREE_COLOR, ROUTE_PALETTE } from '../model/routeLook';
 import type { Day, Route } from '../model/trip';
-import { defaultProfile, takesStops } from '../routing/dayEdit';
 import { fileLegKeys, pointCount, routedLegs, routeDistance, routesDistance } from '../routing/legs';
 import type { SequenceEntry } from '../routing/sequence';
 import type { DayTimeline, EntryTime } from '../routing/timeline';
 import { currentTool, panTo, pointItems, setTrackAction, splitItems } from '../state/drawing';
 import { isDetailed, toggleDetail } from '../state/panel';
 import { menuNote, type MenuItem } from '../ui/menu';
-import { pickFiles } from '../ui/pickFile';
 import type { EntryTarget } from '../model/journal';
 import { chapters, entriesOn, openJournal, showDayJournal } from '../state/journal';
 import { recordingsOf } from '../state/recordings';
@@ -20,7 +16,6 @@ import { openRouteColors } from '../state/routeColors';
 import { dropsOnPart, isCut, pasteItems } from '../state/clipboard';
 import { partSelect } from '../state/partSelection';
 import {
-  addParts,
   addRoute,
   isRouteActive,
   isDayMarked,
@@ -46,10 +41,11 @@ import type { RowSelect } from '../ui/selection';
 import { StopShape } from '../ui/StopShape';
 import { dayDetail, dayHeading, dayLabel, offTime, routeKindLabel, routeLabel, timelineText, timesText } from './labels';
 import { RoutePin } from './RoutePin';
-import { addMediaPicked, DayMedia } from './Media';
-import { addRecordingPicked, DayRecordings } from './Recordings';
+import { DayMedia } from './Media';
+import { DayRecordings } from './Recordings';
 import { carriedWith, partMenu } from './partMenu';
 import { routeNamesNote } from './routeNames';
+import { importNote, importPicked, uploadPicked } from './upload';
 
 /** The journal as an icon on a row, with the number of entries the row has: a day's opens its journal, a route's or a stop's the window for a new entry on it. */
 function JournalButton(props: { label: string; count: number; onOpen: () => void }) {
@@ -83,34 +79,12 @@ export function TripPanel() {
   );
 }
 
-/** How the last import of a file into a day went, said under that day's routes. */
-const [importNote, setImportNote] = createSignal<{ dayId: string; text: string; error: boolean }>();
-
-/** Asks for a GPX or KML file and adds its routes and stops to the day. */
-async function importPicked(day: Day): Promise<void> {
-  const [file] = await pickFiles({ accept: ROUTE_FILE_TYPES });
-  if (!file) return;
-  try {
-    const parts = await readDayParts(file, defaultProfile(day));
-    if (parts.routes.length === 0 && parts.stops.length > 0 && !takesStops(openTrip()!, day)) return void setImportNote({ dayId: day.id, text: t('{file}: no route or track to add the waypoints to.', { file: file.name }), error: true });
-    const stopsOfDay = () => openTrip()?.days.find((d) => d.id === day.id)?.stops.length ?? 0;
-    const before = stopsOfDay();
-    addParts(day.id, parts);
-    const stops = stopsOfDay() - before;
-    setImportNote({ dayId: day.id, text: t('{file}: {routes}, {stops} added.', { file: file.name, routes: counted(parts.routes.length, 'route'), stops: counted(stops, 'stop') }), error: false });
-  } catch (fault) {
-    setImportNote({ dayId: day.id, text: `${file.name}: ${errorMessage(fault)}`, error: true });
-  }
-}
-
 /** What the free space of the pane of a day's contents offers: what adds to the day, as the buttons on its headings do, and what is pasted into it. */
 export function dayAddMenu(day: Day): MenuItem[] {
   const paste = pasteItems('day', day.id);
   return [
     { label: t('Add route'), run: () => addRoute(day.id) },
-    { label: t('Import GPX or KML…'), run: () => void importPicked(day) },
-    { label: t('Add recording…'), run: () => addRecordingPicked(day.id) },
-    { label: t('Add files…'), run: () => addMediaPicked(day.id) },
+    { label: t('Upload files…'), run: () => void uploadPicked(day.id) },
     ...(paste.length > 0 ? paste : [menuNote(t('Paste'))]),
   ];
 }
@@ -124,7 +98,7 @@ function DayItem(props: { day: Day; index: number }) {
   const routes = createMemo(() => props.day.routes);
   const distance = createMemo(() => routesDistance(routes()));
   const meta = () => dayDetail('trip', { date: props.day.date, routes: routes().length, stops: props.day.stops.length, recordings: recordingsOf(props.day.id).length, media: 0, distanceM: distance() });
-  const more = (): MenuItem[] => partMenu('day', props.day.id, { more: [{ label: t('Add recording…'), run: () => addRecordingPicked(props.day.id) }] });
+  const more = (): MenuItem[] => partMenu('day', props.day.id, { more: [{ label: t('Upload files…'), run: () => void uploadPicked(props.day.id) }] });
   const select = partSelect('day', props.day.id, () => openTrip()!.days.map((d) => d.id));
   const detailed = () => isDetailed(props.day.id);
   let row!: HTMLLIElement;
@@ -181,7 +155,7 @@ export function DayDetails(props: { day: Day }) {
       </Show>
       <div class="row">
         <h4 class="grow">{t('Planning')}</h4>
-        <IconButton label={t('Import GPX or KML…')} onClick={() => void importPicked(props.day)}>
+        <IconButton label={t('Import GPX or KML…')} onClick={() => void importPicked(props.day.id)}>
           <FileImportIcon />
         </IconButton>
         <IconButton label={t('Add route')} onClick={() => addRoute(props.day.id)}>
@@ -191,7 +165,7 @@ export function DayDetails(props: { day: Day }) {
       <ul class="routes">
         <ForById each={props.day.routes}>{(route, index) => <RouteItem route={route()} index={index()} day={props.day} sequence={byRoute()[index()] ?? []} />}</ForById>
       </ul>
-      <Show when={importNote()?.dayId === props.day.id && importNote()}>{(note) => <p class="hint" classList={{ muted: !note().error, error: note().error }}>{note().text}</p>}</Show>
+      <Show when={importNote(props.day.id)}>{(note) => <Said note={note()} />}</Show>
       <Show when={routeNamesNote(props.day.id)}>{(note) => <Said note={note()} />}</Show>
       <DayRecordings day={props.day} />
       <DayMedia day={props.day} />
